@@ -54,7 +54,7 @@ def legenda_shopee(oferta: Oferta, link: str, hashtags: str = "") -> str:
             preco = f"<b>{moeda(oferta.preco_min or oferta.preco)}</b>"
         linha_preco = f"💰 {preco}"
         if oferta.desconto >= 1:
-            linha_preco += f"  ·  📉 {round(oferta.desconto)}% OFF"
+            linha_preco += f"  ·  📉 {int(oferta.desconto)}% OFF"  # arredonda para baixo: nunca exagera
         linhas.append(linha_preco)
         extras = []
         if oferta.nota > 0:
@@ -79,10 +79,19 @@ def legenda_manual(item: dict, hashtags: str = "") -> str:
     def montar(limite: int) -> str:
         linhas = [f"🔥 <b>{_titulo(item.get('titulo', ''), limite)}</b>", ""]
         if preco > 0 and antigo > preco:
-            off = round((1 - preco / antigo) * 100)
+            off = int((1 - preco / antigo) * 100)  # arredonda para baixo: nunca exagera o desconto
             linhas.append(f"<s>{moeda(antigo)}</s> ➜ <b>{moeda(preco)}</b>  ·  📉 {off}% OFF")
         elif preco > 0:
             linhas.append(f"💰 <b>{moeda(preco)}</b>")
+        extras = []
+        if _num(item.get("nota")) > 0:
+            extras.append(f"⭐ {_decimal(_num(item['nota']))}")
+        if item.get("vendidos"):
+            extras.append(f"🛍️ {html.escape(str(item['vendidos']), quote=False)} vendidos")
+        if extras:
+            linhas.append("  ·  ".join(extras))
+        if item.get("loja_nome"):
+            linhas.append(f"🏪 {html.escape(str(item['loja_nome']), quote=False)}")
         if item.get("cupom"):
             linhas.append(f"🎟️ Cupom: <code>{html.escape(str(item['cupom']), quote=False)}</code>")
         if item.get("obs"):

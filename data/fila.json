@@ -1,4 +1,23 @@
 {
-  "_como_usar": "Cada item vira um post, na ordem. Obrigatórios: id (único), titulo, link (de afiliado). Opcionais: loja (mercadolivre ou shopee), preco, preco_antigo, imagem (URL da foto), cupom, obs, publicar_a_partir e valido_ate (ex.: 2026-12-24T09:00).",
-  "itens": []
+  "_como_usar": "Cada item vira um post, na ordem. Produto: id (único), titulo, link (de afiliado). Opcionais: loja (mercadolivre ou shopee), preco, preco_antigo, nota, vendidos, loja_nome, imagem (URL da foto), cupom, obs, publicar_a_partir e valido_ate (ex.: 2026-12-24T09:00). Post livre: id e texto (HTML do Telegram); fixar: true fixa no topo do canal.",
+  "itens": [
+    {
+      "id": "boas-vindas",
+      "fixar": true,
+      "texto": "👋 <b>Seja bem-vindo(a)!</b>\n\nAqui você encontra todos os dias ofertas de <b>tecnologia, games e casa</b> do Mercado Livre e da Shopee, garimpadas para você não perder tempo procurando.\n\n✅ Preço, desconto e cupom direto no post\n✅ Um toque no link e você já cai na oferta\n✅ Ofertas novas das 8h às 22h30\n\n🔔 Ative as notificações: as ofertas relâmpago acabam rápido!\n📲 Compartilhe o canal com quem gosta de economizar.\n\nℹ️ Os preços podem mudar a qualquer momento. Os links são de afiliado: você não paga nada a mais e ajuda o canal a continuar."
+    },
+    {
+      "id": "ml-tablet-popsy-20261220",
+      "loja": "mercadolivre",
+      "titulo": "Tablet 10.1 Polegadas Android 16GB+512GB Com Teclado Mouse Caneta Tela Grande",
+      "preco": 734.99,
+      "preco_antigo": 1499.90,
+      "obs": "Preço no Pix (R$ 798,90 nos outros meios)",
+      "nota": 5.0,
+      "vendidos": "+50",
+      "loja_nome": "Loja oficial POPSY",
+      "link": "https://meli.la/2j3TZre",
+      "valido_ate": "2026-12-21T23:59"
+    }
+  ]
 }

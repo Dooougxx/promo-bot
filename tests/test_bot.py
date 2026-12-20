@@ -193,7 +193,7 @@ def test_legenda_manual_mercado_livre():
     item = {"id": "1", "loja": "mercadolivre", "titulo": "Air Fryer 4L", "preco": 249.9,
             "preco_antigo": 399.9, "cupom": "NATAL10", "obs": "Frete grátis", "link": "https://mercadolivre.com/sec/x"}
     texto = legenda_manual(item, "#publi")
-    assert "<s>R$ 399,90</s> ➜ <b>R$ 249,90</b>" in texto and "38% OFF" in texto
+    assert "<s>R$ 399,90</s> ➜ <b>R$ 249,90</b>" in texto and "37% OFF" in texto
     assert "<code>NATAL10</code>" in texto and "✅ Frete grátis" in texto
     assert texto.endswith("#publi #mercadolivre")
 

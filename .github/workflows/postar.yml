@@ -1,11 +1,10 @@
 name: Postar ofertas
 
 on:
-  # Agendamento desligado até o primeiro teste passar. Para ligar, remova os # das 4 linhas abaixo.
-  # schedule:
-  #   # a cada 30 min, das 08h00 às 22h30 no horário de Brasília (o GitHub usa UTC)
-  #   - cron: "*/30 11-23 * * *"
-  #   - cron: "*/30 0-1 * * *"
+  schedule:
+    # a cada 30 min, das 08h00 às 22h30 no horário de Brasília (o GitHub usa UTC)
+    - cron: "*/30 11-23 * * *"
+    - cron: "*/30 0-1 * * *"
   workflow_dispatch:
     inputs:
       modo:

@@ -40,6 +40,10 @@ class Telegram:
     def canal_info(self) -> dict:
         return self._api("getChat", {"chat_id": self.canal})
 
+    def fixar(self, message_id: int) -> dict:
+        return self._api("pinChatMessage", {"chat_id": self.canal, "message_id": message_id,
+                                            "disable_notification": "true"})
+
     def publicar(self, texto: str, imagem: str | None = None, link: str | None = None,
                  texto_botao: str | None = None) -> dict:
         base = {"chat_id": self.canal, "parse_mode": "HTML"}

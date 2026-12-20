@@ -49,7 +49,8 @@ def _data(texto: str, fuso) -> datetime:
 
 def proximo_da_fila(itens: list[dict], historico: Historico, agora: datetime) -> dict | None:
     for item in itens:
-        if not item.get("id") or not item.get("link") or not item.get("titulo"):
+        e_texto = bool(item.get("texto"))  # post livre (ex.: boas-vindas), sem produto
+        if not item.get("id") or (not e_texto and not (item.get("link") and item.get("titulo"))):
             continue
         if historico.ja_postado(id_da_fila(item)):
             continue

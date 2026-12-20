@@ -234,9 +234,27 @@ def _raiz(tmp_path, fila=None):
 class TelegramFalso:
     def __init__(self):
         self.posts = []
+        self.fixadas = []
 
     def publicar(self, texto, imagem=None, link=None, texto_botao=None):
         self.posts.append({"texto": texto, "imagem": imagem, "link": link})
+        return {"message_id": len(self.posts)}
+
+    def fixar(self, message_id):
+        self.fixadas.append(message_id)
+
+
+def test_boas_vindas_sai_primeiro_e_e_fixada(tmp_path):
+    raiz = _raiz(tmp_path, [
+        {"id": "boas-vindas", "texto": "👋 <b>Bem-vindo!</b>", "fixar": True},
+        {"id": "ml1", "titulo": "Tablet", "preco": 999, "link": "https://meli.la/x"},
+    ])
+    tg = TelegramFalso()
+    cfg = {**CFG, "shopee": {"ativo": False}}
+    for _ in range(2):
+        executar("postar", cfg, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
+    assert tg.posts[0] == {"texto": "👋 <b>Bem-vindo!</b>", "imagem": None, "link": None}
+    assert tg.fixadas == [1] and "Tablet" in tg.posts[1]["texto"]
 
 
 def _shopee_falso(nos):

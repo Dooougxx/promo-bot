@@ -25,8 +25,9 @@ class Post:
     id: str
     texto: str
     imagem: str | None
-    link: str
+    link: str | None
     origem: str
+    fixar: bool = False
 
 
 class Execucao:
@@ -58,8 +59,11 @@ class Execucao:
         item = proximo_da_fila(carregar_fila(self.raiz / "data" / "fila.json"), self.historico, self.agora)
         if not item:
             return None
+        if item.get("texto"):
+            return Post(id_da_fila(item), item["texto"], item.get("imagem"), item.get("link"),
+                        "fila (texto)", bool(item.get("fixar")))
         return Post(id_da_fila(item), legenda_manual(item, self._hashtags()), item.get("imagem"),
-                    item["link"], f"fila ({item.get('loja', 'manual')})")
+                    item["link"], f"fila ({item.get('loja', 'manual')})", bool(item.get("fixar")))
 
     def _da_shopee(self) -> Post | None:
         cfg = self.cfg.get("shopee") or {}
@@ -123,12 +127,19 @@ class Execucao:
                 print(f"\n===== [SIMULAÇÃO] {post.origem} | {post.id}\nimagem: {post.imagem}\n{post.texto}\n")
             else:
                 try:
-                    self.telegram.publicar(post.texto, post.imagem, post.link,
-                                           (self.cfg.get("textos") or {}).get("botao"))
+                    mensagem = self.telegram.publicar(post.texto, post.imagem, post.link,
+                                                      (self.cfg.get("textos") or {}).get("botao"))
                 except TelegramErro as e:
                     self.erros.append(str(e))
                     break
                 print(f"Publicado: {post.origem} | {post.id}")
+                if post.fixar and mensagem and mensagem.get("message_id"):
+                    try:
+                        self.telegram.fixar(mensagem["message_id"])
+                        print("Mensagem fixada no topo do canal")
+                    except TelegramErro as e:
+                        print(f"aviso: não consegui fixar a mensagem ({e}). "
+                              "Dê ao bot a permissão de editar mensagens no canal.")
             self.historico.registrar(post.id, self.agora)
             publicados += 1
         if publicados == 0 and not self.erros:

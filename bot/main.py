@@ -153,7 +153,12 @@ class Execucao:
         else:
             ok = False
             print("❌ Telegram: faltam os segredos TELEGRAM_TOKEN e/ou TELEGRAM_CANAL")
-        if self.shopee:
+        fila = carregar_fila(self.raiz / "data" / "fila.json")
+        pendentes = [i for i in fila if not self.historico.ja_postado(id_da_fila(i))]
+        print(f"ℹ️ Fila manual: {len(pendentes)} post(s) aguardando publicação")
+        if not (self.cfg.get("shopee") or {}).get("ativo", True):
+            print("⏸️ Shopee: desligada no config.yaml (não é erro)")
+        elif self.shopee:
             palavras = (self.cfg.get("shopee") or {}).get("palavras_chave") or ["fone"]
             try:
                 ofertas = self.shopee.buscar_ofertas(palavras[0], limite=5)

@@ -15,7 +15,7 @@ fila:
   ativo: true
 
 shopee:
-  ativo: true
+  ativo: false                # desligada até a Shopee liberar a Open API; depois mude para true
   sub_id: telegram            # aparece nos relatórios da Shopee para saber de onde veio a venda
   ordenar_por: vendas         # vendas | comissao | relevancia
   # Nicho: tech/games e casa, intercalados. O bot começa por uma palavra diferente a cada 30 min.

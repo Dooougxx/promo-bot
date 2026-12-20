@@ -320,6 +320,22 @@ def test_simular_nao_publica_nem_salva(tmp_path, capsys):
     assert not (raiz / "data" / "postados.json").exists()
 
 
+class TelegramOk:
+    def eu(self):
+        return {"username": "meubot"}
+
+    def canal_info(self):
+        return {"title": "Ofertas"}
+
+
+def test_modo_teste_com_shopee_desligada_nao_falha(tmp_path, capsys):
+    raiz = _raiz(tmp_path, [{"id": "a", "titulo": "A", "link": "https://x"}])
+    cfg = {**CFG, "shopee": {"ativo": False}}
+    assert executar("teste", cfg, Segredos("t", "@c"), AGORA, raiz, telegram=TelegramOk()) == 0
+    saida = capsys.readouterr().out
+    assert "@meubot" in saida and "1 post(s)" in saida and "desligada" in saida
+
+
 def test_erro_da_shopee_falha_a_execucao(tmp_path, capsys):
     raiz = _raiz(tmp_path)
     sh = ShopeeClient("1", "s", session=SessaoFalsa([Resposta({"errors": [{"message": "Invalid Signature"}]})]))

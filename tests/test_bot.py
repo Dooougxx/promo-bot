@@ -217,6 +217,23 @@ def test_telegram_cai_para_texto_se_foto_falhar():
     assert sessao.chamadas[1]["url"].endswith("/sendMessage")
 
 
+@pytest.mark.parametrize("valor, esperado", [
+    ("@meucanal", "@meucanal"), ("meucanal", "@meucanal"), (" https://t.me/meucanal/ ", "@meucanal"),
+    ("t.me/meucanal", "@meucanal"), ("-1001234567890", "-1001234567890"),
+])
+def test_normaliza_canal(valor, esperado):
+    from bot.telegram import normalizar_canal
+    assert normalizar_canal(valor) == esperado
+
+
+def test_chats_vistos_lista_canais_das_atualizacoes():
+    sessao = SessaoFalsa([Resposta({"ok": True, "result": [
+        {"my_chat_member": {"chat": {"id": -1001, "type": "channel", "title": "Ofertas"}}},
+        {"message": {"chat": {"id": 5, "type": "private"}}},
+    ]})])
+    assert [c["id"] for c in Telegram("T", "@x", session=sessao).chats_vistos()] == [-1001]
+
+
 def test_erro_do_telegram_nao_vaza_token():
     sessao = SessaoFalsa([Resposta({"ok": False, "description": "Unauthorized"}, status=401)])
     with pytest.raises(TelegramErro) as e:

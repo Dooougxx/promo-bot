@@ -10,12 +10,26 @@ class TelegramErro(RuntimeError):
     pass
 
 
+def normalizar_canal(valor: str) -> str:
+    """Aceita '@canal', 'canal', 't.me/canal', 'https://t.me/canal' ou um ID numérico (-100...)."""
+    valor = (valor or "").strip()
+    for prefixo in ("https://", "http://"):
+        if valor.lower().startswith(prefixo):
+            valor = valor[len(prefixo):]
+    if valor.lower().startswith("t.me/"):
+        valor = valor[5:]
+    valor = valor.strip("/").split("?")[0]
+    if valor.lstrip("-").isdigit() or valor.startswith("@"):
+        return valor
+    return "@" + valor
+
+
 class Telegram:
     BASE = "https://api.telegram.org"
 
     def __init__(self, token: str, canal: str, session: requests.Session | None = None, timeout: float = 20):
         self._token = token
-        self.canal = canal
+        self.canal = normalizar_canal(canal)
         self.session = session or requests.Session()
         self.timeout = timeout
 
@@ -39,6 +53,17 @@ class Telegram:
 
     def canal_info(self) -> dict:
         return self._api("getChat", {"chat_id": self.canal})
+
+    def chats_vistos(self) -> list[dict]:
+        """Canais/grupos que aparecem nas atualizações recentes do bot (ex.: quando foi feito admin)."""
+        vistos: dict[int, dict] = {}
+        for upd in self._api("getUpdates", {"allowed_updates": json.dumps(
+                ["message", "channel_post", "my_chat_member"])}) or []:
+            for chave in ("channel_post", "message", "my_chat_member", "edited_channel_post"):
+                chat = (upd.get(chave) or {}).get("chat")
+                if chat and chat.get("type") in ("channel", "supergroup", "group"):
+                    vistos[chat["id"]] = chat
+        return list(vistos.values())
 
     def fixar(self, message_id: int) -> dict:
         return self._api("pinChatMessage", {"chat_id": self.canal, "message_id": message_id,

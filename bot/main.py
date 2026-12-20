@@ -168,6 +168,18 @@ class Execucao:
             except TelegramErro as e:
                 ok = False
                 print(f"❌ Telegram: {e}")
+                try:
+                    vistos = self.telegram.chats_vistos()
+                except TelegramErro:
+                    vistos = []
+                if vistos:
+                    print("ℹ️ Canais/grupos que o bot já viu (use o @ ou o ID no segredo TELEGRAM_CANAL):")
+                    for c in vistos:
+                        nome = f"@{c['username']}" if c.get("username") else "(sem @, canal privado)"
+                        print(f"   - \"{c.get('title')}\" | {nome} | ID {c['id']}")
+                else:
+                    print("ℹ️ O bot ainda não viu nenhum canal. Adicione-o como admin do canal e publique "
+                          "qualquer mensagem lá; depois rode o teste de novo.")
         else:
             ok = False
             print("❌ Telegram: faltam os segredos TELEGRAM_TOKEN e/ou TELEGRAM_CANAL")

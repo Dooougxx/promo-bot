@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import requests
 
@@ -33,10 +34,13 @@ class Telegram:
         self.session = session or requests.Session()
         self.timeout = timeout
 
-    def _api(self, metodo: str, dados: dict) -> dict:
+    def _api(self, metodo: str, dados: dict, arquivos: dict | None = None) -> dict:
         url = f"{self.BASE}/bot{self._token}/{metodo}"
         try:
-            resposta = self.session.post(url, data=dados, timeout=self.timeout)
+            if arquivos:
+                resposta = self.session.post(url, data=dados, files=arquivos, timeout=self.timeout)
+            else:
+                resposta = self.session.post(url, data=dados, timeout=self.timeout)
         except requests.RequestException as e:
             # não repassa a mensagem original: ela contém a URL com o token
             raise TelegramErro(f"falha de rede ao chamar o Telegram ({e.__class__.__name__})") from None
@@ -78,7 +82,13 @@ class Telegram:
             )
         if imagem:
             try:
-                return self._api("sendPhoto", {**base, "photo": imagem, "caption": texto})
-            except TelegramErro as e:
+                if imagem.startswith(("http://", "https://")):
+                    return self._api("sendPhoto", {**base, "photo": imagem, "caption": texto})
+                with open(imagem, "rb") as foto:  # arquivo do repositório (ex.: recorte de print)
+                    return self._api("sendPhoto", {**base, "caption": texto},
+                                     {"photo": (Path(imagem).name, foto, "image/jpeg")})
+            except (TelegramErro, OSError) as e:
                 print(f"aviso: não consegui enviar com foto ({e}); enviando só o texto")
+        # sem foto: prévia do link grande e acima do texto
+        base["link_preview_options"] = json.dumps({"prefer_large_media": True, "show_above_text": True})
         return self._api("sendMessage", {**base, "text": texto})

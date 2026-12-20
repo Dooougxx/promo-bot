@@ -32,8 +32,9 @@ class SessaoFalsa:
         self.respostas = list(respostas)
         self.chamadas = []
 
-    def post(self, url, data=None, headers=None, timeout=None):
-        self.chamadas.append({"url": url, "data": data, "headers": headers})
+    def post(self, url, data=None, headers=None, timeout=None, files=None):
+        self.chamadas.append({"url": url, "data": data, "headers": headers,
+                              "files": {k: v[0] for k, v in (files or {}).items()}})
         r = self.respostas.pop(0)
         return r(url, data) if callable(r) else r
 
@@ -388,3 +389,27 @@ def test_erro_da_shopee_falha_a_execucao(tmp_path, capsys):
     assert executar("postar", CFG, Segredos("t", "@c", "1", "s"), AGORA, raiz,
                     telegram=TelegramFalso(), shopee=sh) == 1
     assert "Invalid Signature" in capsys.readouterr().out
+
+
+def test_foto_local_vai_como_upload(tmp_path):
+    foto = tmp_path / "x.jpg"
+    foto.write_bytes(b"\xff\xd8fake")
+    sessao = SessaoFalsa([Resposta({"ok": True, "result": {"message_id": 1}})])
+    Telegram("T", "@c", session=sessao).publicar("oi", str(foto), "https://l", "Ver")
+    chamada = sessao.chamadas[0]
+    assert chamada["url"].endswith("/sendPhoto") and chamada["files"] == {"photo": "x.jpg"}
+    assert "photo" not in chamada["data"] and chamada["data"]["caption"] == "oi"
+
+
+def test_sem_foto_previa_grande_acima_do_texto():
+    sessao = SessaoFalsa([Resposta({"ok": True, "result": {"message_id": 1}})])
+    Telegram("T", "@c", session=sessao).publicar("oi https://l")
+    opcoes = json.loads(sessao.chamadas[0]["data"]["link_preview_options"])
+    assert opcoes == {"prefer_large_media": True, "show_above_text": True}
+
+
+def test_caminho_da_imagem_da_fila_e_relativo_ao_repositorio(tmp_path):
+    raiz = _raiz(tmp_path, [{"id": "a", "titulo": "A", "link": "https://x", "imagem": "data/imagens/a.jpg"}])
+    tg = TelegramFalso()
+    executar("postar", {**CFG, "shopee": {"ativo": False}}, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
+    assert tg.posts[0]["imagem"] == str(raiz / "data" / "imagens" / "a.jpg")

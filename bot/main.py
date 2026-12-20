@@ -61,10 +61,13 @@ class Execucao:
         item = proximo_da_fila(carregar_fila(self.raiz / "data" / "fila.json"), self.historico, self.agora)
         if not item:
             return None
+        imagem = item.get("imagem")
+        if imagem and not imagem.startswith(("http://", "https://")):
+            imagem = str(self.raiz / imagem)  # caminho dentro do repositório, ex.: data/imagens/x.jpg
         if item.get("texto"):
-            return Post(id_da_fila(item), item["texto"], item.get("imagem"), item.get("link"),
+            return Post(id_da_fila(item), item["texto"], imagem, item.get("link"),
                         "fila (texto)", bool(item.get("fixar")))
-        return Post(id_da_fila(item), legenda_manual(item, self._hashtags()), item.get("imagem"),
+        return Post(id_da_fila(item), legenda_manual(item, self._hashtags()), imagem,
                     item["link"], f"fila ({item.get('loja', 'manual')})", bool(item.get("fixar")))
 
     def _da_shopee(self) -> Post | None:

@@ -32,6 +32,21 @@
       "publicar_a_partir": "2026-12-20T16:15",
       "valido_ate": "2026-12-21T23:59",
       "imagem": "data/imagens/ml-lixeira-smart-20261220.jpg"
+    },
+    {
+      "id": "ml-cadeira-begonia-20261220",
+      "loja": "mercadolivre",
+      "titulo": "Cadeira Escritório Ergonômica Giratória Oficial Begonia Mesh",
+      "preco": 107.89,
+      "preco_antigo": 299.9,
+      "nota": 4.6,
+      "vendidos": "+10 mil",
+      "loja_nome": "Loja oficial Oficial Webshop",
+      "obs": "Mais vendido · 18x de R$ 7,28 no cartão Mercado Pago",
+      "imagem": "data/imagens/ml-cadeira-begonia-20261220.jpg",
+      "link": "https://meli.la/2V5i8mC",
+      "publicar_a_partir": "2026-12-20T16:45",
+      "valido_ate": "2026-12-21T23:59"
     }
   ]
 }

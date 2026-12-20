@@ -1,0 +1,56 @@
+name: Postar ofertas
+
+on:
+  schedule:
+    # de hora em hora, das 08h às 22h no horário de Brasília (o GitHub usa UTC)
+    - cron: "0 11-23 * * *"
+    - cron: "0 0-1 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "teste = confere as chaves | simular = mostra o post sem publicar | postar = publica agora"
+        type: choice
+        default: teste
+        options: [teste, simular, postar]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promo-bot
+  cancel-in-progress: false
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Rodar o bot
+        run: python -m bot.main
+        env:
+          MODO: ${{ github.event.inputs.modo || 'postar' }}
+          FORCAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+
+      - name: Salvar histórico de postagens
+        if: always() && (github.event.inputs.modo || 'postar') == 'postar'
+        run: |
+          git config user.name "promo-bot"
+          git config user.email "promo-bot@users.noreply.github.com"
+          git add data/postados.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "histórico: posts publicados"
+          git pull --rebase
+          git push

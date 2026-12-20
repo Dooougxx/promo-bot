@@ -1,0 +1,4 @@
+{
+  "_como_usar": "Cada item vira um post, na ordem. Obrigatórios: id (único), titulo, link (de afiliado). Opcionais: loja (mercadolivre ou shopee), preco, preco_antigo, imagem (URL da foto), cupom, obs, publicar_a_partir e valido_ate (ex.: 2026-12-24T09:00).",
+  "itens": []
+}

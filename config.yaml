@@ -1,0 +1,40 @@
+# Configuração do promo-bot. Edite aqui (ou peça pro Claude) e faça commit.
+fuso: America/Sao_Paulo
+
+# Horário em que o bot pode postar: das 08:00 até antes das 23:00.
+janela:
+  inicio: "08:00"
+  fim: "23:00"
+
+# Quantos posts por execução (o GitHub roda o bot de hora em hora).
+posts_por_execucao: 1
+
+# Posts manuais (links do Mercado Livre ou da Shopee escolhidos a dedo) ficam em data/fila.json.
+# Eles têm prioridade sobre as ofertas automáticas.
+fila:
+  ativo: true
+
+shopee:
+  ativo: true
+  sub_id: telegram            # aparece nos relatórios da Shopee para saber de onde veio a venda
+  ordenar_por: vendas         # vendas | comissao | relevancia
+  palavras_chave:             # o nicho do canal: o bot alterna entre elas a cada hora
+    - fone bluetooth
+    - smartwatch
+    - mouse gamer
+    - carregador turbo
+    - air fryer
+    - organizador
+  filtros:
+    desconto_minimo: 20       # em %
+    nota_minima: 4.5          # de 0 a 5
+    vendas_minimas: 100
+    preco_maximo: 500         # em R$ (apague a linha para não limitar)
+  bloquear_palavras:          # produtos com estas palavras no título nunca são postados
+    - réplica
+    - replica
+  nao_repetir_por_dias: 15
+
+textos:
+  hashtags: "#publi"
+  botao: "🛒 Ver oferta"

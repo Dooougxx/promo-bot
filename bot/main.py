@@ -1,0 +1,184 @@
+"""Ponto de entrada. Modos (variável MODO):
+  postar  -> publica no canal (padrão; é o que o agendamento usa)
+  simular -> mostra no log o que seria postado, sem publicar nem salvar
+  teste   -> confere token do Telegram, acesso ao canal e credenciais da Shopee
+"""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from .config import RAIZ, Segredos, carregar_config
+from .formatador import legenda_manual, legenda_shopee
+from .historico import Historico
+from .regras import carregar_fila, dentro_da_janela, escolher_oferta, id_da_fila, proximo_da_fila, rodizio
+from .shopee import ShopeeClient, ShopeeErro
+from .telegram import Telegram, TelegramErro
+
+
+@dataclass
+class Post:
+    id: str
+    texto: str
+    imagem: str | None
+    link: str
+    origem: str
+
+
+class Execucao:
+    def __init__(self, cfg: dict, segredos: Segredos, agora: datetime, raiz: Path = RAIZ,
+                 telegram: Telegram | None = None, shopee: ShopeeClient | None = None):
+        self.cfg = cfg
+        self.seg = segredos
+        self.agora = agora
+        self.raiz = raiz
+        self.historico = Historico(raiz / "data" / "postados.json")
+        self.telegram = telegram or (
+            Telegram(segredos.telegram_token, segredos.telegram_canal) if segredos.tem_telegram else None
+        )
+        self.shopee = shopee or (
+            ShopeeClient(segredos.shopee_app_id, segredos.shopee_secret) if segredos.tem_shopee else None
+        )
+        self.erros: list[str] = []
+        self.ja_buscadas: dict[str, list] = {}
+
+    # ---------- escolha do próximo post ----------
+    def _hashtags(self) -> str:
+        return (self.cfg.get("textos") or {}).get("hashtags", "")
+
+    def _da_fila(self) -> Post | None:
+        if not (self.cfg.get("fila") or {}).get("ativo", True):
+            return None
+        item = proximo_da_fila(carregar_fila(self.raiz / "data" / "fila.json"), self.historico, self.agora)
+        if not item:
+            return None
+        return Post(id_da_fila(item), legenda_manual(item, self._hashtags()), item.get("imagem"),
+                    item["link"], f"fila ({item.get('loja', 'manual')})")
+
+    def _da_shopee(self) -> Post | None:
+        cfg = self.cfg.get("shopee") or {}
+        if not cfg.get("ativo", True):
+            return None
+        if not self.shopee:
+            self.erros.append("Shopee ativa no config, mas SHOPEE_APP_ID/SHOPEE_SECRET não estão configurados")
+            return None
+        for palavra in rodizio(cfg.get("palavras_chave") or [], self.agora):
+            if palavra not in self.ja_buscadas:
+                try:
+                    self.ja_buscadas[palavra] = self.shopee.buscar_ofertas(palavra, cfg.get("ordenar_por", "vendas"))
+                except ShopeeErro as e:
+                    self.erros.append(f"Shopee ({palavra}): {e}")
+                    return None  # erro de credencial/rede tende a se repetir; não insiste
+            oferta = escolher_oferta(self.ja_buscadas[palavra], cfg, self.historico, self.agora)
+            if not oferta:
+                continue
+            link = oferta.link_oferta or oferta.link_produto
+            sub_id = cfg.get("sub_id")
+            try:
+                link = self.shopee.link_curto(oferta.link_produto or link, [sub_id] if sub_id else [])
+            except ShopeeErro as e:
+                print(f"aviso: link curto falhou ({e}); usando o link de oferta")
+            if not link:
+                continue
+            return Post(oferta.id, legenda_shopee(oferta, link, self._hashtags()), oferta.imagem, link,
+                        f"shopee ({palavra})")
+        return None
+
+    def proximo(self) -> Post | None:
+        return self._da_fila() or self._da_shopee()
+
+    # ---------- modos ----------
+    def postar(self, simular: bool = False) -> int:
+        if not simular and not self.telegram:
+            print("ERRO: TELEGRAM_TOKEN e TELEGRAM_CANAL precisam estar configurados nos segredos.")
+            return 1
+        quantidade = int(self.cfg.get("posts_por_execucao", 1))
+        publicados = 0
+        for _ in range(quantidade):
+            post = self.proximo()
+            if not post:
+                break
+            if simular:
+                print(f"\n===== [SIMULAÇÃO] {post.origem} | {post.id}\nimagem: {post.imagem}\n{post.texto}\n")
+            else:
+                try:
+                    self.telegram.publicar(post.texto, post.imagem, post.link,
+                                           (self.cfg.get("textos") or {}).get("botao"))
+                except TelegramErro as e:
+                    self.erros.append(str(e))
+                    break
+                print(f"Publicado: {post.origem} | {post.id}")
+            self.historico.registrar(post.id, self.agora)
+            publicados += 1
+        if publicados == 0 and not self.erros:
+            print("Nada novo para postar agora (fila vazia e nenhuma oferta passou nos filtros).")
+        if not simular and publicados:
+            self.historico.podar(self.agora)
+            self.historico.salvar()
+        for erro in self.erros:
+            print(f"ERRO: {erro}")
+        return 1 if self.erros and publicados == 0 else 0
+
+    def testar(self) -> int:
+        ok = True
+        if self.telegram:
+            try:
+                bot = self.telegram.eu()
+                canal = self.telegram.canal_info()
+                print(f"✅ Telegram: bot @{bot.get('username')} acessa o canal \"{canal.get('title')}\"")
+            except TelegramErro as e:
+                ok = False
+                print(f"❌ Telegram: {e}")
+        else:
+            ok = False
+            print("❌ Telegram: faltam os segredos TELEGRAM_TOKEN e/ou TELEGRAM_CANAL")
+        if self.shopee:
+            palavras = (self.cfg.get("shopee") or {}).get("palavras_chave") or ["fone"]
+            try:
+                ofertas = self.shopee.buscar_ofertas(palavras[0], limite=5)
+                print(f"✅ Shopee: {len(ofertas)} ofertas para \"{palavras[0]}\"")
+                for o in ofertas[:3]:
+                    print(f"   - {o.titulo[:60]} | R$ {o.preco_min:.2f} | {o.desconto:.0f}% OFF | "
+                          f"nota {o.nota} | {o.vendas} vendas | comissão {o.comissao:.0%}")
+                if ofertas and ofertas[0].link_produto:
+                    print(f"✅ Shopee link curto: {self.shopee.link_curto(ofertas[0].link_produto, ['teste'])}")
+            except ShopeeErro as e:
+                ok = False
+                print(f"❌ Shopee: {e}")
+        else:
+            ok = False
+            print("❌ Shopee: faltam os segredos SHOPEE_APP_ID e/ou SHOPEE_SECRET")
+        return 0 if ok else 1
+
+
+def executar(modo: str, cfg: dict, segredos: Segredos, agora: datetime | None = None, raiz: Path = RAIZ,
+             forcar: bool = False, telegram: Telegram | None = None, shopee: ShopeeClient | None = None) -> int:
+    fuso = ZoneInfo(cfg.get("fuso", "America/Sao_Paulo"))
+    agora = agora or datetime.now(fuso)
+    execucao = Execucao(cfg, segredos, agora, raiz, telegram, shopee)
+    if modo == "teste":
+        return execucao.testar()
+    if modo not in ("postar", "simular"):
+        print(f"ERRO: modo desconhecido '{modo}' (use postar, simular ou teste)")
+        return 1
+    janela = cfg.get("janela") or {}
+    if modo == "postar" and not forcar and not dentro_da_janela(
+        agora, janela.get("inicio", "08:00"), janela.get("fim", "23:00")
+    ):
+        print(f"Fora do horário de postagem ({agora:%H:%M}). Nada a fazer.")
+        return 0
+    return execucao.postar(simular=(modo == "simular"))
+
+
+def main() -> int:
+    modo = (sys.argv[1] if len(sys.argv) > 1 else os.environ.get("MODO") or "postar").strip().lower()
+    forcar = os.environ.get("FORCAR", "").strip() in ("1", "true", "sim")
+    return executar(modo, carregar_config(), Segredos.do_ambiente(), forcar=forcar)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

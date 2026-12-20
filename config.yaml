@@ -1,6 +1,9 @@
 # Configuração do promo-bot. Edite aqui (ou peça pro Claude) e faça commit.
 fuso: America/Sao_Paulo
 
+telegram:
+  canal: "@promostechhouse"   # "Promoções e Descontos" (tem prioridade sobre o segredo TELEGRAM_CANAL)
+
 # Horário em que o bot pode postar: das 08:00 até antes das 23:00.
 janela:
   inicio: "08:00"

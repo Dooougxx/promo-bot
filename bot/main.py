@@ -38,8 +38,10 @@ class Execucao:
         self.agora = agora
         self.raiz = raiz
         self.historico = Historico(raiz / "data" / "postados.json")
+        # o @ do canal é público: o config.yaml tem prioridade sobre o segredo TELEGRAM_CANAL
+        canal = (cfg.get("telegram") or {}).get("canal") or segredos.telegram_canal
         self.telegram = telegram or (
-            Telegram(segredos.telegram_token, segredos.telegram_canal) if segredos.tem_telegram else None
+            Telegram(segredos.telegram_token, canal) if segredos.telegram_token and canal else None
         )
         self.shopee = shopee or (
             ShopeeClient(segredos.shopee_app_id, segredos.shopee_secret) if segredos.tem_shopee else None

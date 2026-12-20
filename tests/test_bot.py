@@ -321,11 +321,14 @@ def test_simular_nao_publica_nem_salva(tmp_path, capsys):
 
 
 class TelegramOk:
+    def __init__(self, chat=None):
+        self.chat = chat or {"id": -100, "type": "channel", "title": "Ofertas"}
+
     def eu(self):
-        return {"username": "meubot"}
+        return {"id": 42, "username": "meubot"}
 
     def canal_info(self):
-        return {"title": "Ofertas"}
+        return self.chat
 
 
 def test_modo_teste_com_shopee_desligada_nao_falha(tmp_path, capsys):
@@ -333,7 +336,15 @@ def test_modo_teste_com_shopee_desligada_nao_falha(tmp_path, capsys):
     cfg = {**CFG, "shopee": {"ativo": False}}
     assert executar("teste", cfg, Segredos("t", "@c"), AGORA, raiz, telegram=TelegramOk()) == 0
     saida = capsys.readouterr().out
-    assert "@meubot" in saida and "1 post(s)" in saida and "desligada" in saida
+    assert 'channel "Ofertas"' in saida and "1 post(s)" in saida and "desligada" in saida
+
+
+def test_modo_teste_acusa_quando_canal_e_o_proprio_bot(tmp_path, capsys):
+    raiz = _raiz(tmp_path)
+    cfg = {**CFG, "shopee": {"ativo": False}}
+    tg = TelegramOk({"id": 42, "type": "private", "first_name": "Bot"})
+    assert executar("teste", cfg, Segredos("t", "@meubot"), AGORA, raiz, telegram=tg) == 1
+    assert "próprio bot" in capsys.readouterr().out
 
 
 def test_erro_da_shopee_falha_a_execucao(tmp_path, capsys):

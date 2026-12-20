@@ -146,7 +146,14 @@ class Execucao:
             try:
                 bot = self.telegram.eu()
                 canal = self.telegram.canal_info()
-                print(f"✅ Telegram: bot @{bot.get('username')} acessa o canal \"{canal.get('title')}\"")
+                tipo = canal.get("type")
+                if tipo in ("channel", "supergroup", "group"):
+                    print(f"✅ Telegram: o bot acessa o {tipo} \"{canal.get('title')}\"")
+                else:
+                    ok = False
+                    print(f"❌ Telegram: TELEGRAM_CANAL aponta para um chat do tipo '{tipo}', não para um canal. "
+                          f"Use o @ do canal (não o do bot)."
+                          + (" Esse @ é o do próprio bot." if canal.get("id") == bot.get("id") else ""))
             except TelegramErro as e:
                 ok = False
                 print(f"❌ Telegram: {e}")

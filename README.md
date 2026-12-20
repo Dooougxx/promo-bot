@@ -1,11 +1,11 @@
 # promo-bot
 
-Publica ofertas com link de afiliado num canal do Telegram, de hora em hora, das 8h às 22h (horário de Brasília). Roda grátis no GitHub Actions, sem servidor.
+Publica ofertas com link de afiliado num canal do Telegram, a cada 30 minutos, das 8h às 22h30 (horário de Brasília). Roda grátis no GitHub Actions, sem servidor.
 
 ## Como ele decide o que postar
 
 1. **Fila manual** (`data/fila.json`): links do Mercado Livre ou da Shopee escolhidos a dedo. Têm prioridade.
-2. **Shopee automática**: pela Open API oficial de afiliados, busca ofertas das palavras-chave do `config.yaml` (uma diferente a cada hora), descarta as que não passam nos filtros (desconto, nota, vendas, preço, palavras bloqueadas), escolhe a de maior desconto, gera o link curto de afiliado e posta com foto.
+2. **Shopee automática**: pela Open API oficial de afiliados, busca ofertas das palavras-chave do `config.yaml` (começa por uma diferente a cada 30 min e, se a página 1 já foi toda postada, olha as páginas 2 e 3), descarta as que não passam nos filtros (desconto, nota, vendas, preço, palavras bloqueadas), escolhe a de maior desconto, gera o link curto de afiliado e posta com foto.
 3. Tudo que foi postado vai para `data/postados.json`, para não repetir.
 
 ## Segredos (Settings > Secrets and variables > Actions)

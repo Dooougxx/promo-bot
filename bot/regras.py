@@ -23,10 +23,10 @@ def dentro_da_janela(agora: datetime, inicio: str = "08:00", fim: str = "23:00")
 
 
 def rodizio(palavras: list[str], agora: datetime) -> list[str]:
-    """Começa por uma palavra diferente a cada hora e depois tenta as demais."""
+    """Começa por uma palavra diferente a cada 30 min e depois tenta as demais."""
     if not palavras:
         return []
-    inicio = int(agora.timestamp() // 3600) % len(palavras)
+    inicio = int(agora.timestamp() // 1800) % len(palavras)
     return palavras[inicio:] + palavras[:inicio]
 
 

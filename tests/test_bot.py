@@ -120,9 +120,9 @@ def test_janela_de_horario():
     assert dentro_da_janela(AGORA.replace(hour=1), "22:00", "02:00")
 
 
-def test_rodizio_muda_a_cada_hora():
+def test_rodizio_muda_a_cada_30_min():
     palavras = ["a", "b", "c"]
-    r1, r2 = rodizio(palavras, AGORA), rodizio(palavras, AGORA + timedelta(hours=1))
+    r1, r2 = rodizio(palavras, AGORA), rodizio(palavras, AGORA + timedelta(minutes=30))
     assert sorted(r1) == palavras and r1[0] != r2[0]
 
 
@@ -260,6 +260,46 @@ def test_postar_prioriza_fila_e_depois_shopee_sem_repetir(tmp_path):
     assert "Fone Bluetooth 2" in tg.posts[1]["texto"]  # maior desconto primeiro
     salvos = Historico(raiz / "data" / "postados.json").itens
     assert set(salvos) == {"fila:ml1", "shopee:2", "shopee:1"}
+
+
+def _shopee_paginado(paginas: dict):
+    """paginas: {(palavra, pagina): [nós]}; registra as buscas feitas."""
+    buscas = []
+
+    def responder(url, data):
+        corpo = json.loads(data)
+        if "generateShortLink" in corpo["query"]:
+            return Resposta({"data": {"generateShortLink": {"shortLink": "https://s.shopee.com.br/curto"}}})
+        v = corpo["variables"]
+        buscas.append((v["keyword"], v["page"]))
+        return Resposta({"data": {"productOfferV2": {"nodes": paginas.get((v["keyword"], v["page"]), [])}}})
+    return ShopeeClient("1", "s", session=SessaoFalsa([responder] * 50)), buscas
+
+
+def test_quando_pagina_1_ja_foi_postada_busca_pagina_2(tmp_path):
+    raiz = _raiz(tmp_path)
+    cfg = {**CFG, "shopee": {**CFG["shopee"], "palavras_chave": ["fone", "panela"]}}
+    sh, buscas = _shopee_paginado({
+        ("fone", 1): [no_shopee(1)], ("panela", 1): [no_shopee(2)], ("fone", 2): [no_shopee(3)],
+    })
+    hist = Historico(raiz / "data" / "postados.json")
+    hist.registrar("shopee:1", AGORA)
+    hist.registrar("shopee:2", AGORA)
+    hist.salvar()
+    tg = TelegramFalso()
+    assert executar("postar", cfg, Segredos("t", "@c", "1", "s"), AGORA, raiz, telegram=tg, shopee=sh) == 0
+    assert "Fone Bluetooth 3" in tg.posts[0]["texto"]
+    assert set(buscas) == {("fone", 1), ("panela", 1), ("fone", 2)}
+
+
+def test_limite_de_buscas_por_execucao(tmp_path):
+    raiz = _raiz(tmp_path)
+    palavras = [f"p{i}" for i in range(10)]
+    cfg = {**CFG, "shopee": {**CFG["shopee"], "palavras_chave": palavras, "max_buscas_por_execucao": 4}}
+    sh, buscas = _shopee_paginado({(p, 1): [no_shopee(1, sales=1)] for p in palavras})  # nada passa no filtro
+    tg = TelegramFalso()
+    assert executar("postar", cfg, Segredos("t", "@c", "1", "s"), AGORA, raiz, telegram=tg, shopee=sh) == 0
+    assert len(buscas) == 4 and tg.posts == []
 
 
 def test_fora_do_horario_nao_posta_mas_forcar_posta(tmp_path):

@@ -44,7 +44,9 @@ class Execucao:
             ShopeeClient(segredos.shopee_app_id, segredos.shopee_secret) if segredos.tem_shopee else None
         )
         self.erros: list[str] = []
-        self.ja_buscadas: dict[str, list] = {}
+        self.ja_buscadas: dict[tuple[str, int], list] = {}
+        self.esgotadas: set[str] = set()
+        self.buscas = 0
 
     # ---------- escolha do próximo post ----------
     def _hashtags(self) -> str:
@@ -66,26 +68,41 @@ class Execucao:
         if not self.shopee:
             self.erros.append("Shopee ativa no config, mas SHOPEE_APP_ID/SHOPEE_SECRET não estão configurados")
             return None
-        for palavra in rodizio(cfg.get("palavras_chave") or [], self.agora):
-            if palavra not in self.ja_buscadas:
+        palavras = rodizio(cfg.get("palavras_chave") or [], self.agora)
+        paginas = int(cfg.get("paginas_por_palavra", 3))
+        max_buscas = int(cfg.get("max_buscas_por_execucao", 8))
+        # primeiro a página 1 de cada palavra (começando pela palavra da vez), depois a 2, e assim por diante
+        for pagina in range(1, paginas + 1):
+            for palavra in palavras:
+                chave = (palavra, pagina)
+                if palavra in self.esgotadas:
+                    continue
+                if chave not in self.ja_buscadas:
+                    if self.buscas >= max_buscas:
+                        return None
+                    self.buscas += 1
+                    try:
+                        self.ja_buscadas[chave] = self.shopee.buscar_ofertas(
+                            palavra, cfg.get("ordenar_por", "vendas"), pagina=pagina)
+                    except ShopeeErro as e:
+                        self.erros.append(f"Shopee ({palavra}): {e}")
+                        return None  # erro de credencial/rede tende a se repetir; não insiste
+                    if not self.ja_buscadas[chave]:
+                        self.esgotadas.add(palavra)
+                        continue
+                oferta = escolher_oferta(self.ja_buscadas[chave], cfg, self.historico, self.agora)
+                if not oferta:
+                    continue
+                link = oferta.link_oferta or oferta.link_produto
+                sub_id = cfg.get("sub_id")
                 try:
-                    self.ja_buscadas[palavra] = self.shopee.buscar_ofertas(palavra, cfg.get("ordenar_por", "vendas"))
+                    link = self.shopee.link_curto(oferta.link_produto or link, [sub_id] if sub_id else [])
                 except ShopeeErro as e:
-                    self.erros.append(f"Shopee ({palavra}): {e}")
-                    return None  # erro de credencial/rede tende a se repetir; não insiste
-            oferta = escolher_oferta(self.ja_buscadas[palavra], cfg, self.historico, self.agora)
-            if not oferta:
-                continue
-            link = oferta.link_oferta or oferta.link_produto
-            sub_id = cfg.get("sub_id")
-            try:
-                link = self.shopee.link_curto(oferta.link_produto or link, [sub_id] if sub_id else [])
-            except ShopeeErro as e:
-                print(f"aviso: link curto falhou ({e}); usando o link de oferta")
-            if not link:
-                continue
-            return Post(oferta.id, legenda_shopee(oferta, link, self._hashtags()), oferta.imagem, link,
-                        f"shopee ({palavra})")
+                    print(f"aviso: link curto falhou ({e}); usando o link de oferta")
+                if not link:
+                    continue
+                return Post(oferta.id, legenda_shopee(oferta, link, self._hashtags()), oferta.imagem, link,
+                            f"shopee ({palavra}, pág. {pagina})")
         return None
 
     def proximo(self) -> Post | None:

@@ -6,7 +6,7 @@ janela:
   inicio: "08:00"
   fim: "23:00"
 
-# Quantos posts por execução (o GitHub roda o bot de hora em hora).
+# Quantos posts por execução (o GitHub roda o bot a cada 30 min).
 posts_por_execucao: 1
 
 # Posts manuais (links do Mercado Livre ou da Shopee escolhidos a dedo) ficam em data/fila.json.
@@ -18,22 +18,39 @@ shopee:
   ativo: true
   sub_id: telegram            # aparece nos relatórios da Shopee para saber de onde veio a venda
   ordenar_por: vendas         # vendas | comissao | relevancia
-  palavras_chave:             # o nicho do canal: o bot alterna entre elas a cada hora
+  # Nicho: tech/games e casa, intercalados. O bot começa por uma palavra diferente a cada 30 min.
+  palavras_chave:
     - fone bluetooth
-    - smartwatch
-    - mouse gamer
-    - carregador turbo
     - air fryer
-    - organizador
+    - mouse gamer
+    - organizador de cozinha
+    - headset gamer
+    - jogo de panelas
+    - teclado mecânico
+    - luminária led
+    - controle sem fio
+    - garrafa térmica
+    - smartwatch
+    - potes herméticos
+    - caixa de som bluetooth
+    - aspirador de pó
+    - power bank
+    - mop giratório
+    - ssd
+    - fita led
+    - carregador turbo
+    - jogo de cama
+  paginas_por_palavra: 3      # se a página 1 já foi toda postada, o bot olha a 2 e a 3
+  max_buscas_por_execucao: 8  # limite de consultas à Shopee por execução
   filtros:
     desconto_minimo: 20       # em %
     nota_minima: 4.5          # de 0 a 5
     vendas_minimas: 100
-    preco_maximo: 500         # em R$ (apague a linha para não limitar)
+    preco_maximo: 600         # em R$ (apague a linha para não limitar)
   bloquear_palavras:          # produtos com estas palavras no título nunca são postados
     - réplica
     - replica
-  nao_repetir_por_dias: 15
+  nao_repetir_por_dias: 10
 
 textos:
   hashtags: "#publi"

@@ -4,10 +4,11 @@ fuso: America/Sao_Paulo
 telegram:
   canal: "@promostechhouse"   # "Promoções e Descontos" (tem prioridade sobre o segredo TELEGRAM_CANAL)
 
-# Horário em que o bot pode postar: das 08:00 até antes das 23:00.
+# Horário em que o bot pode postar: o dia todo (a frequência fica no agendamento do workflow:
+# 1 post por hora das 00h às 07h e a cada 30 min das 08h às 23h37).
 janela:
-  inicio: "08:00"
-  fim: "23:00"
+  inicio: "00:00"
+  fim: "23:59"
 
 # Quantos posts por execução (o GitHub roda o bot a cada 30 min).
 posts_por_execucao: 1

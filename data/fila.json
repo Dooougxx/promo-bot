@@ -1,5 +1,5 @@
 {
-  "_como_usar": "Cada item vira um post, na ordem. Produto: id (único), titulo, link (de afiliado). Opcionais: loja (mercadolivre ou shopee), preco, preco_antigo, nota, vendidos, loja_nome, imagem (URL da foto), cupom, obs, publicar_a_partir e valido_ate (ex.: 2026-12-24T09:00). Post livre: id e texto (HTML do Telegram); fixar: true fixa no topo do canal.",
+  "_como_usar": "Cada item vira um post, na ordem. Produto: id (único), titulo, link (de afiliado). Opcionais: comissao (% de ganho, usada para escolher repetições), loja (mercadolivre ou shopee), preco, preco_antigo, nota, vendidos, loja_nome, imagem (URL da foto), cupom, obs, publicar_a_partir e valido_ate (ex.: 2026-12-24T09:00). Post livre: id e texto (HTML do Telegram); fixar: true fixa no topo do canal.",
   "itens": [
     {
       "id": "boas-vindas",
@@ -17,7 +17,8 @@
       "vendidos": "+50",
       "loja_nome": "Loja oficial POPSY",
       "link": "https://meli.la/2j3TZre",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-lixeira-smart-20261220",
@@ -31,7 +32,8 @@
       "link": "https://meli.la/1v6J1b8",
       "publicar_a_partir": "2026-12-20T16:15",
       "valido_ate": "2026-12-21T23:59",
-      "imagem": "data/imagens/ml-lixeira-smart-20261220.jpg"
+      "imagem": "data/imagens/ml-lixeira-smart-20261220.jpg",
+      "comissao": 12
     },
     {
       "id": "ml-cadeira-begonia-20261220",
@@ -46,7 +48,8 @@
       "imagem": "data/imagens/ml-cadeira-begonia-20261220.jpg",
       "link": "https://meli.la/2V5i8mC",
       "publicar_a_partir": "2026-12-20T16:45",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 12
     },
     {
       "id": "ml-airfryer-dako-20261220",
@@ -60,7 +63,8 @@
       "imagem": "data/imagens/ml-airfryer-dako-20261220.jpg",
       "link": "https://meli.la/1Hw5WgJ",
       "publicar_a_partir": "2026-12-20T17:15",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 13
     },
     {
       "id": "ml-tv-philco-32-20261220",
@@ -74,7 +78,8 @@
       "imagem": "data/imagens/ml-tv-philco-32-20261220.jpg",
       "link": "https://meli.la/11UzXLo",
       "publicar_a_partir": "2026-12-20T17:45",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-powerbank-20000-20261220",
@@ -89,7 +94,8 @@
       "imagem": "data/imagens/ml-powerbank-20000-20261220.jpg",
       "link": "https://meli.la/1iStU6o",
       "publicar_a_partir": "2026-12-20T18:15",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 9
     },
     {
       "id": "ml-kit-parafusadeira-20261220",
@@ -103,7 +109,8 @@
       "imagem": "data/imagens/ml-kit-parafusadeira-20261220.jpg",
       "link": "https://meli.la/1VvqNqo",
       "publicar_a_partir": "2026-12-20T18:45",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 12
     },
     {
       "id": "ml-kit-cameras-20261220",
@@ -118,7 +125,8 @@
       "imagem": "data/imagens/ml-kit-cameras-20261220.jpg",
       "link": "https://meli.la/2vHkWYv",
       "publicar_a_partir": "2026-12-20T19:15",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 12
     },
     {
       "id": "ml-dualsense-preto-20261220",
@@ -132,7 +140,8 @@
       "imagem": "data/imagens/ml-dualsense-preto-20261220.jpg",
       "link": "https://meli.la/2oZuQcQ",
       "publicar_a_partir": "2026-12-20T20:05",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 12
     },
     {
       "id": "ml-redmi-buds6play-20261220",
@@ -145,7 +154,8 @@
       "imagem": "data/imagens/ml-redmi-buds6play-20261220.jpg",
       "link": "https://meli.la/1t6LJ4W",
       "publicar_a_partir": "2026-12-20T20:35",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-projetor-hy300-20261220",
@@ -160,7 +170,8 @@
       "imagem": "data/imagens/ml-projetor-hy300-20261220.jpg",
       "link": "https://meli.la/2ZLmuvt",
       "publicar_a_partir": "2026-12-20T21:05",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-moto-g17-256-20261221",
@@ -175,7 +186,8 @@
       "imagem": "data/imagens/ml-moto-g17-256-20261221.jpg",
       "link": "https://meli.la/28GEhqM",
       "publicar_a_partir": "2026-12-21T08:00",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-galaxy-a17-128-20261221",
@@ -189,7 +201,8 @@
       "imagem": "data/imagens/ml-galaxy-a17-128-20261221.jpg",
       "link": "https://meli.la/256xbmL",
       "publicar_a_partir": "2026-12-21T08:30",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 5
     },
     {
       "id": "ml-mochila-viagem-20261221",
@@ -203,7 +216,8 @@
       "imagem": "data/imagens/ml-mochila-viagem-20261221.jpg",
       "link": "https://meli.la/2VwfbEV",
       "publicar_a_partir": "2026-12-21T09:00",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 21
     },
     {
       "id": "ml-espelho-redondo-60-20261221",
@@ -218,7 +232,8 @@
       "imagem": "data/imagens/ml-espelho-redondo-60-20261221.jpg",
       "link": "https://meli.la/268EqcJ",
       "publicar_a_partir": "2026-12-21T09:30",
-      "valido_ate": "2026-12-21T23:59"
+      "valido_ate": "2026-12-21T23:59",
+      "comissao": 33
     }
   ]
 }

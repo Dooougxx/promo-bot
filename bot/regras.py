@@ -86,3 +86,24 @@ def escolher_oferta(ofertas: list[Oferta], cfg_shopee: dict, historico: Historic
 
     candidatas = [o for o in ofertas if serve(o)]
     return max(candidatas, key=lambda o: (o.desconto, o.vendas, o.nota), default=None)
+
+
+def proximo_repeticao(itens: list[dict], historico: Historico, agora: datetime,
+                      intervalo_horas: float = 6) -> dict | None:
+    """Fila vazia: repete um produto já publicado, o de maior comissão, que ainda esteja válido
+    e não tenha saído nas últimas `intervalo_horas`."""
+    candidatos = []
+    for item in itens:
+        if item.get("texto") or not (item.get("id") and item.get("link") and item.get("titulo")):
+            continue
+        ultimo = historico.itens.get(id_da_fila(item))
+        if ultimo is None:
+            continue  # nunca publicado: não é repetição
+        if item.get("valido_ate") and _data(item["valido_ate"], agora.tzinfo) < agora:
+            continue
+        if historico.ja_postado(id_da_fila(item), intervalo_horas / 24, agora):
+            continue
+        candidatos.append((float(item.get("comissao") or 0), -datetime.fromisoformat(ultimo).timestamp(), item))
+    if not candidatos:
+        return None
+    return max(candidatos, key=lambda c: (c[0], c[1]))[2]

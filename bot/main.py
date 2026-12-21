@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo
 from .config import RAIZ, Segredos, carregar_config
 from .formatador import legenda_manual, legenda_shopee
 from .historico import Historico
-from .regras import carregar_fila, dentro_da_janela, escolher_oferta, id_da_fila, proximo_da_fila, rodizio
+from .regras import (carregar_fila, dentro_da_janela, escolher_oferta, id_da_fila, proximo_da_fila,
+                     proximo_repeticao, rodizio)
 from .shopee import ShopeeClient, ShopeeErro
 from .telegram import Telegram, TelegramErro
 
@@ -58,17 +59,26 @@ class Execucao:
     def _da_fila(self) -> Post | None:
         if not (self.cfg.get("fila") or {}).get("ativo", True):
             return None
-        item = proximo_da_fila(carregar_fila(self.raiz / "data" / "fila.json"), self.historico, self.agora)
+        itens = carregar_fila(self.raiz / "data" / "fila.json")
+        item = proximo_da_fila(itens, self.historico, self.agora)
+        repeticao = False
         if not item:
-            return None
+            cfg_rep = self.cfg.get("repetir") or {}
+            if not cfg_rep.get("ativo"):
+                return None
+            item = proximo_repeticao(itens, self.historico, self.agora, float(cfg_rep.get("intervalo_horas", 6)))
+            if not item:
+                return None
+            repeticao = True
         imagem = item.get("imagem")
         if imagem and not imagem.startswith(("http://", "https://")):
             imagem = str(self.raiz / imagem)  # caminho dentro do repositório, ex.: data/imagens/x.jpg
         if item.get("texto"):
             return Post(id_da_fila(item), item["texto"], imagem, item.get("link"),
                         "fila (texto)", bool(item.get("fixar")))
+        origem = f"{'repetição' if repeticao else 'fila'} ({item.get('loja', 'manual')})"
         return Post(id_da_fila(item), legenda_manual(item, self._hashtags()), imagem,
-                    item["link"], f"fila ({item.get('loja', 'manual')})", bool(item.get("fixar")))
+                    item["link"], origem, bool(item.get("fixar")) and not repeticao)
 
     def _da_shopee(self) -> Post | None:
         cfg = self.cfg.get("shopee") or {}

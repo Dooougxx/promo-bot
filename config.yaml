@@ -17,6 +17,12 @@ posts_por_execucao: 1
 fila:
   ativo: true
 
+# Fila vazia: repete um produto já publicado, o de maior comissão ("comissao" no item da fila),
+# que ainda esteja dentro do "valido_ate" e não tenha saído nas últimas X horas.
+repetir:
+  ativo: true
+  intervalo_horas: 6
+
 shopee:
   ativo: false                # desligada até a Shopee liberar a Open API; depois mude para true
   sub_id: telegram            # aparece nos relatórios da Shopee para saber de onde veio a venda

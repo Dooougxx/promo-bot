@@ -413,3 +413,33 @@ def test_caminho_da_imagem_da_fila_e_relativo_ao_repositorio(tmp_path):
     tg = TelegramFalso()
     executar("postar", {**CFG, "shopee": {"ativo": False}}, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
     assert tg.posts[0]["imagem"] == str(raiz / "data" / "imagens" / "a.jpg")
+
+
+def test_fila_vazia_repete_maior_comissao_respeitando_intervalo_e_validade(tmp_path):
+    raiz = _raiz(tmp_path, [
+        {"id": "a", "titulo": "A", "link": "https://x/a", "comissao": 33},
+        {"id": "b", "titulo": "B", "link": "https://x/b", "comissao": 21},
+        {"id": "c", "titulo": "C", "link": "https://x/c", "comissao": 50, "valido_ate": "2026-12-20T09:00"},
+        {"id": "d", "titulo": "D", "link": "https://x/d", "comissao": 12},
+        {"id": "boas", "texto": "oi", "fixar": True},
+    ])
+    h = Historico(raiz / "data" / "postados.json")
+    h.registrar("fila:a", AGORA - timedelta(hours=2))   # recente demais
+    h.registrar("fila:b", AGORA - timedelta(hours=8))
+    h.registrar("fila:c", AGORA - timedelta(hours=8))   # vencido
+    h.registrar("fila:d", AGORA - timedelta(hours=9))
+    h.registrar("fila:boas", AGORA - timedelta(days=1))
+    h.salvar()
+    cfg = {**CFG, "shopee": {"ativo": False}, "repetir": {"ativo": True, "intervalo_horas": 6}}
+    tg = TelegramFalso()
+    executar("postar", cfg, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
+    executar("postar", cfg, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
+    assert [p["link"] for p in tg.posts] == ["https://x/b", "https://x/d"] and tg.fixadas == []
+
+
+def test_repeticao_desligada_nao_posta(tmp_path):
+    raiz = _raiz(tmp_path, [{"id": "a", "titulo": "A", "link": "https://x/a", "comissao": 33}])
+    h = Historico(raiz / "data" / "postados.json"); h.registrar("fila:a", AGORA - timedelta(days=1)); h.salvar()
+    tg = TelegramFalso()
+    executar("postar", {**CFG, "shopee": {"ativo": False}}, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
+    assert tg.posts == []

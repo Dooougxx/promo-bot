@@ -1,13 +1,7 @@
 name: Postar ofertas
 
 on:
-  schedule:
-    # Horário de Brasília (o GitHub usa UTC = Brasília + 3h)
-    # madrugada: 1 post por hora, 00h07 às 07h07
-    - cron: "7 3-10 * * *"
-    # dia: a cada 30 min, 08h07 às 23h37
-    - cron: "7,37 11-23 * * *"
-    - cron: "7,37 0-2 * * *"
+  # Disparo pelos horários: Cloudflare Worker promo-bot-disparador
   workflow_dispatch:
     inputs:
       modo:

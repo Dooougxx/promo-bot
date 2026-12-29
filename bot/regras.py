@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, time
+from datetime import datetime, timedelta, time
 from pathlib import Path
 
 from .historico import Historico
@@ -88,22 +88,44 @@ def escolher_oferta(ofertas: list[Oferta], cfg_shopee: dict, historico: Historic
     return max(candidatas, key=lambda o: (o.desconto, o.vendas, o.nota), default=None)
 
 
+def _produto(item: dict) -> str:
+    """Chave do produto sem o sufixo da lista (ml-mlb123-20261227g -> ml-mlb123)."""
+    partes = str(item.get("id", "")).split("-")
+    return "-".join(partes[:2]) if len(partes) >= 3 and partes[0] == "ml" else str(item.get("id"))
+
+
 def proximo_repeticao(itens: list[dict], historico: Historico, agora: datetime,
-                      intervalo_horas: float = 6) -> dict | None:
-    """Fila vazia: repete um produto já publicado, o de maior comissão, que ainda esteja válido
-    e não tenha saído nas últimas `intervalo_horas`."""
-    candidatos = []
+                      intervalo_horas: float = 6, dias_vencidos: float = 3) -> dict | None:
+    """Fila vazia: repete um produto já publicado, o de maior comissão, que não tenha saído
+    nas últimas `intervalo_horas`. Usa primeiro os itens ainda válidos; se não houver nenhum,
+    aceita itens que venceram há até `dias_vencidos` dias, para o canal nunca ficar parado."""
+    ultimo_por_produto: dict[str, datetime] = {}
     for item in itens:
-        if item.get("texto") or not (item.get("id") and item.get("link") and item.get("titulo")):
-            continue
         ultimo = historico.itens.get(id_da_fila(item))
-        if ultimo is None:
-            continue  # nunca publicado: não é repetição
-        if item.get("valido_ate") and _data(item["valido_ate"], agora.tzinfo) < agora:
-            continue
-        if historico.ja_postado(id_da_fila(item), intervalo_horas / 24, agora):
-            continue
-        candidatos.append((float(item.get("comissao") or 0), -datetime.fromisoformat(ultimo).timestamp(), item))
-    if not candidatos:
-        return None
-    return max(candidatos, key=lambda c: (c[0], c[1]))[2]
+        if ultimo:
+            quando = datetime.fromisoformat(ultimo)
+            chave = _produto(item)
+            if chave not in ultimo_por_produto or quando > ultimo_por_produto[chave]:
+                ultimo_por_produto[chave] = quando
+
+    def escolher(limite_validade: datetime) -> dict | None:
+        candidatos = {}
+        for item in itens:
+            if item.get("texto") or not (item.get("id") and item.get("link") and item.get("titulo")):
+                continue
+            chave = _produto(item)
+            ultimo = ultimo_por_produto.get(chave)
+            if ultimo is None:
+                continue  # nunca publicado: não é repetição
+            if item.get("valido_ate") and _data(item["valido_ate"], agora.tzinfo) < limite_validade:
+                continue
+            if (agora - ultimo).total_seconds() < intervalo_horas * 3600:
+                continue
+            nota = (float(item.get("comissao") or 0), -ultimo.timestamp())
+            if chave not in candidatos or nota > candidatos[chave][0]:
+                candidatos[chave] = (nota, item)
+        if not candidatos:
+            return None
+        return max(candidatos.values(), key=lambda c: c[0])[1]
+
+    return escolher(agora) or escolher(agora - timedelta(days=dias_vencidos))

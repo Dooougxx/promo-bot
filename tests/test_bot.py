@@ -443,3 +443,20 @@ def test_repeticao_desligada_nao_posta(tmp_path):
     tg = TelegramFalso()
     executar("postar", {**CFG, "shopee": {"ativo": False}}, Segredos("t", "@c"), AGORA, raiz, telegram=tg)
     assert tg.posts == []
+
+
+def test_repeticao_usa_vencidos_recentes_quando_nao_ha_validos():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from bot.historico import Historico
+    from bot.regras import proximo_repeticao
+    tz = ZoneInfo("America/Sao_Paulo")
+    agora = datetime(2026, 12, 29, 8, 0, tzinfo=tz)
+    h = Historico.__new__(Historico)
+    h.itens = {"fila:ml-mlb1-20261228": "2026-12-28T10:00:00-03:00",
+               "fila:ml-mlb2-20261220": "2026-12-20T10:00:00-03:00"}
+    itens = [
+        {"id": "ml-mlb1-20261228", "titulo": "A", "link": "x", "comissao": 10, "valido_ate": "2026-12-28T23:59"},
+        {"id": "ml-mlb2-20261220", "titulo": "B", "link": "x", "comissao": 30, "valido_ate": "2026-12-20T23:59"},
+    ]
+    assert proximo_repeticao(itens, h, agora)["id"] == "ml-mlb1-20261228"
